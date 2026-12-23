@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A Bouquet in Letters</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,400;1,500&display=swap" rel="stylesheet">
+<style>
+:root{--bg1:#fff6f1;--bg2:#f8e3e3;--bg3:#ecc9d4;--ink:#4a2438;--dim:rgba(74,36,56,.62);--glow:rgba(255,150,180,.35);color-scheme:light}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg1:#3a1e44;--bg2:#1b1226;--bg3:#0c0811;--ink:#fbe9f1;--dim:rgba(251,233,241,.58);--glow:rgba(255,120,170,.17);color-scheme:dark}}
+:root[data-theme="dark"]{--bg1:#3a1e44;--bg2:#1b1226;--bg3:#0c0811;--ink:#fbe9f1;--dim:rgba(251,233,241,.58);--glow:rgba(255,120,170,.17);color-scheme:dark}
+:root,:root:not([data-theme="light"]),:root[data-theme="dark"]{--bg1:#2b1618;--bg2:#0e0809;--bg3:#040203;--ink:#f0c2b8;--dim:rgba(240,194,184,.55);--glow:rgba(210,40,50,.2);color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:radial-gradient(120% 90% at 50% 55%,var(--bg1) 0%,var(--bg2) 55%,var(--bg3) 100%);color:var(--ink)}
+.glow{position:fixed;inset:0;background:radial-gradient(40% 38% at 50% 46%,var(--glow),transparent 70%);pointer-events:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+header{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 22px);text-align:center;pointer-events:none;animation:in 2.4s .3s both ease-out}
+h1{margin:0;font:italic 500 clamp(2.2rem,6vw,3.6rem)/1 "Cormorant Garamond",Georgia,serif;letter-spacing:.01em}
+header p{margin:.6rem 0 0;font:400 clamp(.68rem,1.6vw,.8rem)/1.4 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;color:var(--dim)}
+footer{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);text-align:center;font:400 .72rem/1.4 ui-monospace,Menlo,Consolas,monospace;color:var(--dim);pointer-events:none;animation:in 2.4s 4s both ease-out}
+@keyframes in{from{opacity:0}to{opacity:1}}
+@media (max-height:480px){header{left:18px;right:auto;text-align:left}header p,footer{display:none}}
+@media (prefers-reduced-motion:reduce){header,footer{animation:none}}
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<canvas id="c" role="img" aria-label="An animated bouquet of flowers drawn in text characters"></canvas>
+<header>
+  <h1>Buon Natale ♥️</h1>
+</header>
+
+<script>
+(()=>{
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const mq=matchMedia('(prefers-color-scheme: dark)');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let light=false;const pal=[],pmap=new Map();
+const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x;
+const backOut=x=>{const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)};
+const hash=(x,y,z=0)=>{const s=Math.sin(x*12.9898+y*78.233+z*37.719)*43758.5453;return s-Math.floor(s)};
+function ci(h,s,l){
+  if(light){l*=.55;s=Math.min(100,s+6)}
+  h=((Math.round(h)%360)+360)%360;s=Math.round(s/4)*4;l=Math.round(l/3)*3;
+  const k=(h*101+s)*101+l;let i=pmap.get(k);
+  if(i===undefined){i=pal.length;pal.push(`hsl(${h} ${s}% ${l}%)`);pmap.set(k,i)}
+  return i+1;
+}
+function theme(){}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const rnd=mulberry(11);
+const CH=Array.from({length:128},(_,i)=>String.fromCharCode(i));
+const cc=s=>s.charCodeAt(0);
+
+let W,H,dpr,fs,cw,ch,cols,rows,u,ox,top,cell,colr,font;
+function resize(){
+  dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
+  cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+  u=Math.min(W*.98,H*.66);fs=clamp(u/54,6.5,14);
+  font=`600 ${fs}px ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace`;
+  ctx.font=font;ctx.textBaseline='top';
+  cw=ctx.measureText('M').width;ch=fs*1.1;
+  cols=Math.ceil(W/cw)+1;rows=Math.ceil(H/ch)+1;
+  cell=new Uint8Array(cols*rows);colr=new Uint16Array(cols*rows);
+  ox=W/2;top=H*.53-.565*u;
+}
+function put(gx,gy,c,col){if(gx<0||gy<0||gx>=cols||gy>=rows)return;const i=gy*cols+gx;cell[i]=c;colr[i]=col}
+
+/* ---------- bouquet data (units of u, y measured from top) ---------- */
+const G={x:0,y:.86};
+const fl=[
+ [0,.12,.13,5,0,85,50],[-.27,.20,.13,5,0,85,50],[.28,.18,.12,5,0,85,50],[-.14,.33,.12,5,0,85,50],[.17,.31,.14,5,0,85,50],[-.33,.44,.11,5,0,85,50],
+ [.34,.44,.12,5,0,85,50],[0,.46,.15,5,0,85,50],[-.23,.58,.12,5,0,85,50],[.25,.60,.12,5,0,85,50],[0,.72,.11,5,0,85,50]
+].map((a,i)=>({x:a[0],y:a[1],R:a[2],n:a[3],h:a[4],s:a[5],l:a[6],ph:i*1.7,spin:(i%2?1:-1)*(.04+.012*(i%4)),rot:i,cv:a[0]*.25,delay:.3+i*.22,ctr:false,rose:true,sh:135+(i*13)%15,sl:26+(i*7)%8}));
+const fill=[];
+[[-.40,.26,0],[.40,.14,0],[.42,.36,0],[-.44,.46,0],[.06,.62,1],[-.08,.66,1],[.14,.05,0]].forEach(([ax,ay,fr])=>{for(let j=0;j<6;j++)fill.push({x:ax+(rnd()-.5)*.1,y:ay+(rnd()-.5)*.1,R:.026+.014*rnd(),n:5,h:70,s:12,l:90+6*rnd(),ph:rnd()*6,spin:.1,rot:rnd()*6,cv:(rnd()-.5)*.08,delay:.5+rnd()*2.5,ctr:false,front:fr,sh:135,sl:30})});
+const leaves=[
+ [-.17,.70,.14,.045,-2.7,0],[.17,.70,.14,.045,-.45,0],[-.30,.56,.14,.04,-3.0,0],[.30,.58,.14,.04,-.15,0],
+ [-.25,.79,.17,.055,2.85,1],[.25,.79,.17,.055,.29,1],[-.1,.78,.12,.04,2.3,1],[.1,.78,.12,.04,.85,1]
+].map((a,i)=>({x:a[0],y:a[1],len:a[2],w:a[3],a:a[4],front:a[5],h:140+(i*9)%14,ph:i*2.1,delay:.1+i*.15}));
+
+/* ---------- wind & sway ---------- */
+let wind=0,windT=0,ew=0,sx=0,sy=0;
+const M=reduce?.25:1;
+function sway(f,t){const hf=Math.max(0,G.y-f.y)/.8;
+  sx=u*(.010*Math.sin(t*.9+f.ph)*hf*M+.03*ew*hf*hf);sy=u*.006*Math.cos(t*.7+f.ph*1.3)*hf*M}
+
+function stem(f,t){
+  const p=clamp((t-f.delay+.6)/1);if(p<=0)return;
+  sway(f,t);
+  const gx=ox+G.x*u,gy=top+G.y*u,fx=ox+f.x*u+sx,fy=top+f.y*u+sy;
+  const cx_=(gx+fx)/2+f.cv*u,cy_=gy+(fy-gy)*.55;
+  const L=Math.hypot(fx-gx,fy-gy),N=Math.max(8,(L/(ch*.45))|0),col=ci(f.sh,40,f.sl);
+  for(let i=0;i<=N*p;i++){const s=i/N,m=1-s;
+    const x=m*m*gx+2*m*s*cx_+s*s*fx,y=m*m*gy+2*m*s*cy_+s*s*fy;
+    const dx=2*m*(cx_-gx)+2*s*(fx-cx_),dy=2*m*(cy_-gy)+2*s*(fy-cy_);
+    const sl=Math.abs(dx)/(Math.abs(dy)+1e-6);
+    put((x/cw)|0,(y/ch)|0,cc(sl<.45?'|':sl>2.6?'-':(dx*dy<0?'/':'\\')),col);
+  }
+}
+
+function leaf(l,t){
+  const p=clamp((t-l.delay)/1.6);if(p<=0)return;
+  const a=l.a+Math.sin(t*.8+l.ph)*.05*M+ew*.08;
+  const px=ox+l.x*u+Math.sin(t*.8+l.ph)*.004*u*M+ew*.01*u,py=top+l.y*u;
+  const Lr=l.len*u*p,Wr=l.w*u*p,R=Lr+cw,ca=Math.cos(a),sa=Math.sin(a);
+  const deg=((a*180/Math.PI)%180+180)%180;
+  const rib=cc(deg<22.5||deg>157.5?'-':deg<67.5?'\\':deg<112.5?'|':'/');
+  const body=';:~"\',';
+  for(let gy=Math.max(0,((py-R)/ch)|0);gy<=Math.min(rows-1,((py+R)/ch)|0);gy++)
+  for(let gx=Math.max(0,((px-R)/cw)|0);gx<=Math.min(cols-1,((px+R)/cw)|0);gx++){
+    const dx=(gx+.5)*cw-px,dy=(gy+.5)*ch-py;
+    const rx=dx*ca+dy*sa,ry=-dx*sa+dy*ca,ex=rx/Lr;
+    if(ex<-1||ex>1)continue;
+    const hw=Wr*Math.pow(Math.sin((ex+1)*Math.PI/2),.75),ay=Math.abs(ry);
+    if(ay>hw)continue;
+    if(ay<ch*.45)put(gx,gy,rib,ci(l.h,55,38));
+    else{const v=ay/hw;put(gx,gy,cc(body[(hash(gx,gy)*6)|0]),ci(l.h+ex*6,55,20+(1-v)*14+ex*5))}
+  }
+}
+
+const RAMP='@#8&%o*+:.';
+function bloom(f,t){
+  const g=clamp((t-f.delay)/1.8);if(g<=0)return;
+  sway(f,t);
+  const cx=ox+f.x*u+sx,cy=top+f.y*u+sy;
+  const R=f.R*u*backOut(g)*(1+.03*Math.sin(t*1.6+f.ph));
+  const rot=f.rot+t*f.spin*M,B=R+cw,tb=(t*3)|0;
+  for(let gy=Math.max(0,((cy-B)/ch)|0);gy<=Math.min(rows-1,((cy+B)/ch)|0);gy++)
+  for(let gx=Math.max(0,((cx-B)/cw)|0);gx<=Math.min(cols-1,((cx+B)/cw)|0);gx++){
+    const dx=(gx+.5)*cw-cx,dy=(gy+.5)*ch-cy,d=Math.hypot(dx,dy);
+    if(d>B)continue;
+    const a=Math.atan2(dy,dx),pet=Math.abs(Math.cos(f.n*(a+rot)*.5));
+    const rb=f.rose?R*(.84+.16*Math.pow(pet,.6)):R*(.6+.4*Math.pow(pet,.7));
+    if(d>rb)continue;
+    const k=d/rb;let code,col;
+    if(f.rose){
+      const v=Math.sin(a+k*12+rot*1.5)*.5+.5;
+      code=RAMP.charCodeAt(Math.min(9,Math.floor(clamp(k*.4+(1-v)*.6)*10)));
+      let l=26+v*30+k*10;if(k>.9)l+=10;if(pet<.3&&k>.7)l-=8;
+      col=ci(358+v*8-k*4,88,l);
+    }else if(f.ctr&&k<.17){code=64;col=ci(44,95,58+hash(gx,gy,tb)*14)}
+    else if(f.ctr&&k<.27){code=42;col=ci(38,90,50)}
+    else{
+      const kk=f.ctr?(k-.27)/.73:k,ring=Math.sin(kk*16-a*1.5+rot*2)*.5+.5;
+      const idx=Math.min(9,Math.floor((Math.pow(kk,.85)*.8+ring*.2)*10));
+      code=RAMP.charCodeAt(idx);
+      col=ci(f.h+ring*8-4,f.s,f.l-14*(1-kk)+9*pet+ring*4);
+    }
+    if(hash(gx,gy,tb+7)>.993){code=42;col=ci(f.h,30,96)}
+    put(gx,gy,code,col);
+  }
+}
+
+function ell(cx_,cy_,rx,ry,rot,fn){
+  const R=Math.max(rx,ry)*u+cw,px=ox+cx_*u,py=top+cy_*u,ca=Math.cos(rot),sa=Math.sin(rot);
+  for(let gy=Math.max(0,((py-R)/ch)|0);gy<=Math.min(rows-1,((py+R)/ch)|0);gy++)
+  for(let gx=Math.max(0,((px-R)/cw)|0);gx<=Math.min(cols-1,((px+R)/cw)|0);gx++){
+    const dx=(gx+.5)*cw-px,dy=(gy+.5)*ch-py,a=dx*ca+dy*sa,b=-dx*sa+dy*ca;
+    const v=(a*a)/(rx*rx*u*u)+(b*b)/(ry*ry*u*u);if(v<=1)fn(gx,gy,v);
+  }
+}
+
+function wrapper(){
+  const y0b=.66,y1=1.13,hwM=.27;
+  const g0=Math.max(0,((top+(y0b-.03)*u)/ch)|0),g1=Math.min(rows-1,((top+y1*u)/ch)|0);
+  const x0=Math.max(0,((ox-hwM*u-4)/cw)|0),x1=Math.min(cols-1,((ox+hwM*u+4)/cw)|0);
+  for(let gy=g0;gy<=g1;gy++)for(let gx=x0;gx<=x1;gx++){
+    const xx=((gx+.5)*cw-ox)/u,yy=((gy+.5)*ch-top)/u;
+    const y0=y0b+.016*Math.sin(xx*31+1)+.01*Math.sin(xx*67+2);
+    if(yy<y0||yy>y1)continue;
+    const fr=(yy-y0)/(y1-y0),hw=.012+hwM*Math.pow(1-fr,.85),ax=Math.abs(xx);
+    if(ax>hw)continue;
+    const fold=Math.sin(xx*40+yy*7+Math.sin(yy*9)*.8),edge=ax>hw-.014;
+    if(yy>.925&&yy<.965){put(gx,gy,fold>0?61:35,ci(340,70,62));continue}
+    const c=edge?(xx<0?'\\':'/'):fold>.6?'/':fold<-.6?'\\':(hash(gx,gy)>.8?'.':':');
+    put(gx,gy,cc(c),ci(14+6*fold,55,60+10*(1-ax/hw)+(edge?8:0)));
+  }
+}
+function bow(){
+  const c=ci(338,78,70);
+  ell(-.05,.945,.05,.03,-.45,(x,y,v)=>put(x,y,v>.55?79:56,c));
+  ell(.05,.945,.05,.03,.45,(x,y,v)=>put(x,y,v>.55?79:56,c));
+  ell(0,.945,.02,.02,0,(x,y)=>put(x,y,64,ci(335,85,58)));
+  const tc=ci(338,70,62);
+  for(let i=0;i<=14;i++){const s=i/14,py=top+(.96+.1*s)*u,dx=(.01+.065*s)*u+Math.sin(s*5)*u*.006;
+    put(((ox-dx)/cw)|0,(py/ch)|0,47,tc);put(((ox+dx)/cw)|0,(py/ch)|0,92,tc)}
+}
+
+function vase(){
+  const y0=.82,y1=1.12;
+  const g0=Math.max(0,((top+y0*u)/ch)|0),g1=Math.min(rows-1,((top+y1*u)/ch)|0);
+  const x0=Math.max(0,((ox-.2*u)/cw)|0),x1=Math.min(cols-1,((ox+.2*u)/cw)|0);
+  for(let gy=g0;gy<=g1;gy++)for(let gx=x0;gx<=x1;gx++){
+    const xx=((gx+.5)*cw-ox)/u,yy=((gy+.5)*ch-top)/u;
+    if(yy<y0||yy>y1)continue;
+    const fr=(yy-y0)/(y1-y0);let hw=.17-.04*fr;
+    if(fr>.85)hw*=Math.sqrt(Math.max(0,1-Math.pow((fr-.85)/.15,2)));
+    const ax=Math.abs(xx);if(ax>hw)continue;
+    if(yy<y0+.024){put(gx,gy,61,ci(0,6,44));continue}
+    const sh=Math.exp(-Math.pow((xx+.07)/.035,2));
+    put(gx,gy,sh>.5?124:(hash(gx,gy)>.5?35:37),ci(0,6,18+sh*30+(1-ax/hw)*8));
+  }
+}
+/* ---------- petals ---------- */
+const ps=[];let spawnT=0;
+function spawn(x,y,vx,vy,life){ps.push({x,y,vx,vy,life,max:life,h:[352,0,356,4,348][(Math.random()*5)|0],ph:Math.random()*6.28})}
+function burst(x,y){const us=u/500;for(let i=0;i<18;i++){const a=Math.random()*6.283,sp=(40+Math.random()*110)*us;spawn(x,y,Math.cos(a)*sp,Math.sin(a)*sp-40*us,1.8+Math.random()*1.6)}}
+const TUMBLE='`,\'.*o';
+function petals(t,dt){
+  const us=u/500;
+  if(t>2.5&&(spawnT+=dt)>.22&&ps.length<90){spawnT=0;const f=fl[(Math.random()*fl.length)|0];
+    spawn(ox+f.x*u+(Math.random()-.5)*f.R*u,top+f.y*u,(Math.random()-.5)*20*us,(14+Math.random()*14)*us,6)}
+  for(let i=ps.length-1;i>=0;i--){const p=ps[i];
+    p.life-=dt;p.vy=Math.min(p.vy+18*us*dt,60*us);
+    p.x+=(p.vx+Math.sin(t*1.6+p.ph)*18*us)*dt;p.y+=p.vy*dt;
+    if(p.life<=0||p.y>H){ps.splice(i,1);continue}
+    const fade=p.life/p.max;
+    put((p.x/cw)|0,(p.y/ch)|0,fade<.2?46:cc(TUMBLE[((t*4+p.ph)|0)%6]),ci(p.h,80,78));
+  }
+}
+
+/* ---------- input ---------- */
+addEventListener('pointermove',e=>{windT=(e.clientX/W-.5)*2});
+addEventListener('pointerdown',e=>{windT=(e.clientX/W-.5)*2;burst(e.clientX,e.clientY)});
+addEventListener('resize',resize);
+mq.addEventListener&&mq.addEventListener('change',theme);
+
+/* ---------- loop ---------- */
+let last=0;const t0=performance.now();
+function frame(now){
+  requestAnimationFrame(frame);
+  if(now-last<32)return;
+  const dt=Math.min(.1,(now-last)/1000);last=now;
+  const t=(now-t0)/1000;
+  theme();
+  wind+=(windT-wind)*.06;ew=wind+.25*Math.sin(t*.35)*M;
+  cell.fill(0);
+  fill.forEach(f=>stem(f,t));fl.forEach(f=>stem(f,t));
+  leaves.forEach(l=>{if(!l.front)leaf(l,t)});
+  vase();
+  fill.forEach(f=>f.front||bloom(f,t));fl.forEach(f=>bloom(f,t));fill.forEach(f=>f.front&&bloom(f,t));
+  leaves.forEach(l=>{if(l.front)leaf(l,t)});
+  petals(t,dt);
+  ctx.clearRect(0,0,W,H);
+  let cur=-1;
+  for(let gy=0;gy<rows;gy++){const row=gy*cols;
+    for(let gx=0;gx<cols;gx++){const code=cell[row+gx];if(!code)continue;
+      const c=colr[row+gx];if(c!==cur){ctx.fillStyle=pal[c-1];cur=c}
+      ctx.fillText(CH[code],gx*cw,gy*ch)}}
+}
+resize();theme();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
+
