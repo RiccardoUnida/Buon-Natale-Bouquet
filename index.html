@@ -17,6 +17,7 @@ html,body{height:100%;margin:0;overflow:hidden}
 body{background:radial-gradient(120% 90% at 50% 55%,var(--bg1) 0%,var(--bg2) 55%,var(--bg3) 100%);color:var(--ink)}
 .glow{position:fixed;inset:0;background:radial-gradient(40% 38% at 50% 46%,var(--glow),transparent 70%);pointer-events:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.vase-caption{position:fixed;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);text-align:center;font:italic 400 clamp(.82rem,2.1vw,1.05rem)/1.35 "Cormorant Garamond",Georgia,serif;letter-spacing:.01em;color:var(--ink);text-shadow:0 1px 14px var(--glow);pointer-events:none;animation:in 2.4s 4s both ease-out}
 header{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 22px);text-align:center;pointer-events:none;animation:in 2.4s .3s both ease-out}
 h1{margin:0;font:italic 500 clamp(2.2rem,6vw,3.6rem)/1 "Cormorant Garamond",Georgia,serif;letter-spacing:.01em}
 header p{margin:.6rem 0 0;font:400 clamp(.68rem,1.6vw,.8rem)/1.4 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;color:var(--dim)}
@@ -29,6 +30,7 @@ footer{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px)
 <body>
 <div class="glow"></div>
 <canvas id="c" role="img" aria-label="An animated bouquet of flowers drawn in text characters"></canvas>
+<p class="vase-caption" id="vase-caption">Don't you know, it's the end of the world?<br>It ended when you said goodbye</p>
 <header>
   <h1>Buon Natale, Giada ♥️</h1>
 </header>
@@ -66,6 +68,8 @@ function resize(){
   cols=Math.ceil(W/cw)+1;rows=Math.ceil(H/ch)+1;
   cell=new Uint8Array(cols*rows);colr=new Uint16Array(cols*rows);
   ox=W/2;top=H*.53-.565*u;
+  const vaseBottom=top+1.12*u;
+  document.getElementById('vase-caption').style.top=`${vaseBottom+16}px`;
 }
 function put(gx,gy,c,col){if(gx<0||gy<0||gx>=cols||gy>=rows)return;const i=gy*cols+gx;cell[i]=c;colr[i]=col}
 
